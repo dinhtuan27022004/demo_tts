@@ -1,9 +1,11 @@
-from app.runners.dummy import DummyRunner
-from app.runners.subprocess import SubprocessRunner
+from app.runners.VieNeu_runner import VieNeuRunner
+from app.runners.f5_run import F5Runner
 
 def build_registry():
     return {
-        "dummy": DummyRunner(),
+        # "dummy": DummyRunner(),
+        "VieNeu" : VieNeuRunner(),
+        "F5-TTS" : F5Runner()
         # "xttsv2": SubprocessRunner([...])
         # Thêm các runner khác ở đây
     }
