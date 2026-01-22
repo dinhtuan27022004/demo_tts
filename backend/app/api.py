@@ -3,6 +3,7 @@ from app.schemas import JobCreate, JobCreateResponse, JobStatusResponse
 from app.models import TTSRequest
 from app.utils.file_util import save_sample_audio_file
 from fastapi import Form, File, UploadFile, BackgroundTasks
+from fastapi.responses import FileResponse
 
 router = APIRouter()
 
@@ -54,4 +55,17 @@ def setup_routes(service):
             "error": job.error,
         }
 
+    @router.get("/jobs/{job_id}/download")
+    def download_job(job_id: str):
+        job = service.get_job(job_id)
+        if not job:
+            raise HTTPException(404)
+        if job.status != "done":
+            raise HTTPException(status_code=400, detail="Audio is not ready yet")
+        
+        return FileResponse(
+            path=job.result.audio_path, 
+            media_type="audio/wav", 
+            filename=f"tts_{job_id}.wav" # Tên file khi user tải về
+        )
     return router
