@@ -20,3 +20,10 @@ class Runner(ABC):
             TTSResult: Object chứa đường dẫn file kết quả và metadata.
         """
         pass
+
+    @abstractmethod
+    def get_config(self) -> dict:
+        """
+        Trả về cấu hình tham số hỗ trợ của runner.
+        """
+        pass

@@ -3,42 +3,31 @@ from app.runners.registry import build_registry
 from app.models import JobStatus
 
 class Worker:
-    def __init__(self, jobs: dict, queue: asyncio.Queue):
-        self.jobs = jobs
+    def __init__(self, service, queue: asyncio.Queue):
+        self.service = service
         self.queue = queue
         self.runners = build_registry()
 
     async def run(self):
         while True:
             job_id = await self.queue.get()
-            job = self.jobs[job_id]
+            job = self.service.get_job(job_id)
             if not job: 
                 self.queue.task_done()
                 continue
-            print(f"[Worker] Bắt đầu xủa lý Job: {job_id} | Model: {job.request.model}")
+            print(f"[Worker] Bắt đầu xử lý Job: {job_id} | Model: {job.request.model}")
             try:
-                job.status = JobStatus.RUNNING
-                job.progress = 0.1
+                self.service.update_job(job_id, status=JobStatus.RUNNING, progress=0.1)
 
-                runner = self.runners[job.request.model]
-                # runner = self.runners.get(job.request.model)
-                # if not runner: 
-                #     raise ValueError(f"Không tìm thấy model '{job.request.model} trong hệ thống")
+                runner = self.runners.get(job.request.model)
+                if not runner:
+                    raise ValueError(f"Không tìm thấy model '{job.request.model}' trong hệ thống")
+                
+                result = await asyncio.to_thread(runner.run, job_id, job.request)
 
-                # loop = asyncio.get_running_loop()
-                # result = await loop.run_in_executor(
-                #     None,
-                #     runner.run,
-                #     job_id, job_request
-                # )
-                result = runner.run(job_id, job.request)
-
-                job.result = result
-                job.status = JobStatus.DONE
-                job.progress = 1.0
+                self.service.update_job(job_id, status=JobStatus.DONE, progress=1.0, result=result)
                 print(f"✅ [Worker job {job_id} Done]")
             except Exception as e:
-                job.status = JobStatus.FAILED
-                job.error = str(e)
+                self.service.update_job(job_id, status=JobStatus.FAILED, error=str(e))
             finally:
                 self.queue.task_done()
