@@ -8,7 +8,8 @@ def build_registry():
         "VieNeu-TTS" : VieNeuRunner(),
         "F5-TTS" : F5Runner(),
         "Viet-TTS" : VietTTSRunner(),
-        # "Piper": PiperRunner(),
+        "Piper": PiperRunner(),
+
         # "xttsv2": SubprocessRunner([...])
         # Thêm các runner khác ở đây
     }

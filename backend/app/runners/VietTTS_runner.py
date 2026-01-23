@@ -27,7 +27,6 @@ class VietTTSRunner(Runner):
             speed = req.params.get("speed", 1.0),
             preset_voice = req.params.get("preset_voice", "0"),
             sample_audio_path = str(Path(req.params["sample_audio_path"]).absolute()) if req.params.get("sample_audio_path") else None,
-            sample_text = req.params.get("sample_text", None),
         )
         print(f"Executing command: {' '.join(cmd)}")
         cwd = str(Path(self.script_path).parent)
@@ -73,7 +72,7 @@ class VietTTSRunner(Runner):
                 },
                 "preset_voice": {
                     "type": "select",
-                    "options": ["0", "1", "2", "3", "4"],
+                    "options": ["0", "1", "2", "3", "4", "5", "6", "7", "8"],
                     "default": "0"
                 },
                 "sample_audio_path": {

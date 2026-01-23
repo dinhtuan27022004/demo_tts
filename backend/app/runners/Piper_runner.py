@@ -2,7 +2,7 @@ import math, json
 from pathlib import Path
 from app.runners.base import Runner
 from app.models import TTSRequest, TTSResult
-from app.runners.build_cmd import build_vieneu_command
+from app.runners.build_cmd import build_piper_command
 
 import subprocess
 ARTIFACT_DIR = Path("artifacts")
@@ -18,17 +18,21 @@ class PiperRunner(Runner):
 
         wav_path = job_dir / "output.wav"
         meta_path = job_dir / "meta.json"
-        cmd = build_vieneu_command(
+        
+  
+        preset_voice = req.params.get("preset_voice") or "vi_VN-vais1000-medium"
+        
+        cmd = build_piper_command(
             python_path = self.python_path,
             script_path = self.script_path,
             input_text =  req.text,
+            preset_voice = preset_voice,
             output_path = str(wav_path.absolute()),
-            temperature = req.params.get("temperature", 1.0),
-            preset_voice = req.params.get("preset_voice", "Binh"),
-            sample_audio_path = str(Path(req.params["sample_audio_path"]).absolute()) if req.params.get("sample_audio_path") else None,
-            sample_text = req.params.get("sample_text", ""),
-            top_k = req.params.get("top_k", 50),
-            seed = req.params.get("seed", 42),
+            speed = req.params.get("speed"),
+            noise_scale = req.params.get("noise_scale"),
+            noise_w = req.params.get("noise_w"),
+            sentence_silence = req.params.get("sentence_silence"),
+            speaker = req.params.get("speaker"),
         )
         print(f"Executing command: {' '.join(cmd)}")
         cwd = str(Path(self.script_path).parent)
@@ -40,29 +44,21 @@ class PiperRunner(Runner):
             cwd=cwd
         )
 
-        print("helo")
         for line in process.stdout:
-            print(line, end="")   # in ra terminal
-            # bạn có thể:
-            # log_store.append(job_id, line)
-            # update progress
+            print(line, end="")
 
         code = process.wait()
         print("Exit code:", code)
 
-
-        
         with meta_path.open("w") as f:
             json.dump({
                 "model": req.model, 
                 "text": req.text,
-                "preset_voice": req.params.get("preset_voice", "None"),
-                "sample_audio_path": req.params.get("sample_audio_path", "None"),
-                "sample_text": req.params.get("sample_text", "None"),
-                "temperature": req.params.get("temperature", 1.0),
-                "top_k": req.params.get("top_k", 50),
-                "speed": req.params.get("speed", 1.0),
-                "seed": req.params.get("seed", 42),
+                "preset_voice": req.params.get("preset_voice"),
+                "speed": req.params.get("speed"),
+                "noise_scale": req.params.get("noise_scale"),
+                "noise_w": req.params.get("noise_w"),
+                "sentence_silence": req.params.get("sentence_silence"),
             }
             , f)
 
@@ -70,6 +66,7 @@ class PiperRunner(Runner):
             audio_path=str(wav_path),
             meta_path=str(meta_path),
         )
+
     def get_config(self) -> dict:
         return {
             "parameters": {
@@ -81,16 +78,30 @@ class PiperRunner(Runner):
                 },
                 "preset_voice": {
                     "type": "select",
-                    "options": ["Binh", "Linh", "Minh"],
-                    "default": "Binh"
+                    "options": [
+                        "vi_VN-25hours_single-low",
+                        "vi_VN-vais1000-medium",
+                        "vi_VN-vivos-x_low"
+                    ],
+                    "default": "vi_VN-vais1000-medium"
                 },
-                "sample_audio_path": {
-                    "type": "file", 
-                    "optional": True
+                "noise_scale": {
+                    "type": "float",
+                    "default": 0.667,
+                    "min": 0.0,
+                    "max": 1.0
                 },
-                "sample_text": {
-                    "type": "string", 
-                    "optional": True
-                }
+                "noise_w": {
+                    "type": "float",
+                    "default": 0.8,
+                    "min": 0.0,
+                    "max": 1.0
+                },
+                "sentence_silence": {
+                    "type": "float",
+                    "default": 0.2,
+                    "min": 0.0,
+                    "max": 3.0
+                },
             }
         }

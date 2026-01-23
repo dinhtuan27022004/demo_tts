@@ -1,0 +1,192 @@
+Ok, mình build cho bạn cấu trúc thư mục + luồng code CHUẨN cho app Streamlit đúng như UI bạn gửi 👌
+👉 sidebar cấu hình → gọi API lấy config model → render form động → input text + log realtime
+
+1️⃣ Tổng quan kiến trúc (rất hợp cho TTS / inference app)
+streamlit_app/
+├── app.py                     # entry point
+├── api/
+│   └── client.py              # gọi API backend (model, config, run)
+├── services/
+│   ├── model_service.py       # logic model / config
+│   └── run_service.py         # chạy inference
+├── ui/
+│   ├── sidebar.py             # sidebar cấu hình
+│   ├── input_panel.py         # nhập text + nút Run
+│   └── log_panel.py           # hiển thị log
+├── state/
+│   └── session.py             # quản lý session_state
+├── constants/
+│   └── defaults.py
+└── requirements.txt
+
+2️⃣ Luồng hoạt động (rất quan trọng)
+Sidebar:
+  └─ chọn Model
+       └─ gọi API /models/{name}
+            └─ trả về config (params, voices, flags)
+                 └─ render form tương ứng (slider, selectbox...)
+
+Main:
+  ├─ Input text
+  ├─ Run
+  │    └─ gọi API /run
+  │         └─ stream log
+  └─ Log panel (realtime)
+
+3️⃣ Backend API trả config model (ví dụ)
+
+👉 FastAPI trả config động
+
+GET /models/VieNeu-TTS
+{
+  "voices": ["Binh", "Tuyen", "Vinh"],
+  "params": {
+    "speed": { "type": "float", "min": 0.5, "max": 2.0, "default": 1.0 },
+    "temperature": { "type": "float", "min": 0.1, "max": 2.0, "default": 1.0 }
+  },
+  "features": {
+    "voice_cloning": false
+  }
+}
+
+4️⃣ API client (frontend gọi backend)
+📄 api/client.py
+import requests
+
+BASE_URL = "http://localhost:8000"
+
+def get_model_config(model_name: str):
+    return requests.get(f"{BASE_URL}/models/{model_name}").json()
+
+def run_inference(payload: dict):
+    return requests.post(f"{BASE_URL}/run", json=payload, stream=True)
+
+5️⃣ Sidebar – chọn model & render config động
+📄 ui/sidebar.py
+import streamlit as st
+from api.client import get_model_config
+
+def render_sidebar():
+    st.sidebar.title("⚙️ Cấu hình")
+
+    model = st.sidebar.selectbox(
+        "Model",
+        ["VieNeu-TTS", "XTTSv2", "F5-TTS"]
+    )
+
+    config = get_model_config(model)
+
+    st.sidebar.selectbox("Voice", config["voices"], key="voice")
+
+    st.sidebar.subheader("Tham số inference")
+    for name, meta in config["params"].items():
+        st.sidebar.slider(
+            name.capitalize(),
+            meta["min"],
+            meta["max"],
+            meta["default"],
+            key=name
+        )
+
+    if config["features"].get("voice_cloning"):
+        st.sidebar.toggle("Voice cloning", key="voice_cloning")
+
+    return model
+
+6️⃣ Input text + Run button (panel trái)
+📄 ui/input_panel.py
+import streamlit as st
+
+def render_input():
+    st.subheader("📝 Input text")
+
+    text = st.text_area(
+        "",
+        placeholder="Nhập text để synthesize...",
+        height=150
+    )
+
+    col1, col2 = st.columns([1, 1])
+    run = col1.button("▶ Run")
+    clear = col2.button("Clear log")
+
+    return text, run, clear
+
+7️⃣ Log panel (terminal log realtime)
+📄 ui/log_panel.py
+import streamlit as st
+
+def render_log():
+    st.subheader("📟 Terminal log")
+    return st.empty()
+
+8️⃣ Session state (quản lý log)
+📄 state/session.py
+import streamlit as st
+
+def init_state():
+    if "logs" not in st.session_state:
+        st.session_state.logs = []
+
+9️⃣ App chính (kết nối tất cả)
+📄 app.py
+import streamlit as st
+from ui.sidebar import render_sidebar
+from ui.input_panel import render_input
+from ui.log_panel import render_log
+from state.session import init_state
+from api.client import run_inference
+
+st.set_page_config(layout="wide")
+init_state()
+
+model = render_sidebar()
+
+col_left, col_right = st.columns([2, 3])
+
+with col_left:
+    text, run, clear = render_input()
+
+with col_right:
+    log_box = render_log()
+
+if clear:
+    st.session_state.logs.clear()
+    log_box.empty()
+
+if run:
+    payload = {
+        "model": model,
+        "text": text,
+        "voice": st.session_state.voice,
+        "params": {
+            "speed": st.session_state.speed,
+            "temperature": st.session_state.temperature
+        }
+    }
+
+    res = run_inference(payload)
+
+    for line in res.iter_lines():
+        log = line.decode()
+        st.session_state.logs.append(log)
+        log_box.code("\n".join(st.session_state.logs))
+
+🔥 Điểm mạnh của kiến trúc này
+
+✅ Form tự sinh theo config model
+✅ Dễ thêm model mới (không sửa UI)
+✅ Tách rõ UI / API / logic
+✅ Rất hợp cho TTS / ASR / inference demo
+
+Nếu bạn muốn 👉
+
+streaming audio + nút download
+
+progress bar theo inference step
+
+voice cloning upload file
+
+chạy subprocess (python khác env)
+
+👉 nói mình, mình build tiếp đúng VieNeu-TTS case của bạn luôn 🚀

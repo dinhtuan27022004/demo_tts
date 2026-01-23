@@ -18,6 +18,7 @@ class VieNeuRunner(Runner):
 
         wav_path = job_dir / "output.wav"
         meta_path = job_dir / "meta.json"
+        
         cmd = build_vieneu_command(
             python_path = self.python_path,
             script_path = self.script_path,
@@ -28,7 +29,9 @@ class VieNeuRunner(Runner):
             sample_audio_path = str(Path(req.params["sample_audio_path"]).absolute()) if req.params.get("sample_audio_path") else None,
             sample_text = req.params.get("sample_text", ""),
             top_k = req.params.get("top_k", 50),
-            seed = req.params.get("seed", 42),
+            speed = req.params.get("speed", 1.0),
+            backbone_repo = req.params.get("backbone_repo"),
+            codec_repo = req.params.get("codec_repo"),
         )
         print(f"Executing command: {' '.join(cmd)}")
         cwd = str(Path(self.script_path).parent)
@@ -43,14 +46,9 @@ class VieNeuRunner(Runner):
         print("helo")
         for line in process.stdout:
             print(line, end="")   # in ra terminal
-            # bạn có thể:
-            # log_store.append(job_id, line)
-            # update progress
 
         code = process.wait()
         print("Exit code:", code)
-
-
         
         with meta_path.open("w") as f:
             json.dump({
@@ -62,7 +60,10 @@ class VieNeuRunner(Runner):
                 "temperature": req.params.get("temperature", 1.0),
                 "top_k": req.params.get("top_k", 50),
                 "speed": req.params.get("speed", 1.0),
-                "seed": req.params.get("seed", 42),
+                "max_chars": req.params.get("max_chars", 256),
+                "backbone_repo": req.params.get("backbone_repo", "None"),
+                "codec_repo": req.params.get("codec_repo", "None"),
+                "max_batch_size": req.params.get("max_batch_size", 4),
             }
             , f)
 
@@ -92,10 +93,6 @@ class VieNeuRunner(Runner):
                     "min": 0.5, 
                     "max": 2.0
                 },
-                "seed": {
-                    "type": "int", 
-                    "default": 42
-                },
                 "preset_voice": {
                     "type": "select",
                     "options": ["Binh", "Linh", "Minh"], # Cần cập nhật đúng danh sách
@@ -108,6 +105,29 @@ class VieNeuRunner(Runner):
                 "sample_text": {
                     "type": "string", 
                     "optional": True
-                }
+                },
+                "backbone_repo": {
+                    "type": "string", 
+                    "optional": True,
+                    "options": [
+                        "pnnbao-ump/VieNeu-TTS",
+                        "pnnbao-ump/VieNeu-TTS-0.3B", 
+                        "pnnbao-ump/VieNeu-TTS-q8-gguf",
+                        "pnnbao-ump/VieNeu-TTS-q4-gguf",
+                        "pnnbao-ump/VieNeu-TTS-0.3B-q4-gguf",
+                        "pnnbao-ump/VieNeu-TTS-0.3B-q8-gguf"
+                    ],
+                    "default": "pnnbao-ump/VieNeu-TTS"
+                },
+                "codec_repo": {
+                    "type": "string",
+                    "options": [
+                        "neuphonic/distill-neucodec",
+                        "neuphonic/neucodec",
+                        "neuphonic/neucodec-onnx-decoder-int8"
+                    ],
+                    "default": "neuphonic/distill-neucodec"          
+                },
+                
             }
         }

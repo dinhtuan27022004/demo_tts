@@ -14,7 +14,9 @@ def build_vieneu_command(
     sample_audio_path: Optional[str],
     sample_text: str,
     top_k: int,
-    seed: int,
+    speed: float = 1.0,
+    backbone_repo: str = None,
+    codec_repo: str = None
 ) -> list[str]:
     """Build command for VieNeu-TTS model."""
     cmd = [
@@ -23,10 +25,15 @@ def build_vieneu_command(
         "--text", str(input_text),
         "--temperature", str(temperature),
         "--top_k", str(top_k),
-        "--seed", str(seed),
+        "--speed", str(speed),
         "--preset_voice", str(preset_voice if preset_voice else "Binh"),
-        "--output", str(output_path),
+        "--output", str(output_path)
     ]
+
+    if backbone_repo:
+        cmd.extend(["--backbone_repo", str(backbone_repo)])
+    if codec_repo:
+        cmd.extend(["--codec_repo", str(codec_repo)])
     
     if sample_audio_path and sample_text and os.path.exists(sample_audio_path):
         cmd.extend(["--sample_audio", str(sample_audio_path)])
@@ -62,13 +69,25 @@ def build_piper_command(
     script_path: str,
     input_text: str,
     output_path: str,
-    speed: float,
+    preset_voice: str,
+    speed: float = 1.0,
+    noise_scale: float = 0.667,
+    noise_w: float = 0.8,
+    sentence_silence: float = 0.2,
+    speaker: Optional[int] = None,
 ) -> list[str]:
     """Build command for Piper TTS model."""
-    return [
+    cmd = [
         python_path,
         script_path,
         "--text", input_text,
-        "--speed", str(speed),
         "--output", output_path,
+        "--model", preset_voice,
+        "--speed", str(speed),
+        "--noise_scale", str(noise_scale),
+        "--noise_w", str(noise_w),
+        "--sentence_silence", str(sentence_silence),
     ]
+    if speaker is not None:
+        cmd.extend(["--speaker", str(speaker)])
+    return cmd

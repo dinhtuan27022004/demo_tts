@@ -9,20 +9,37 @@ router = APIRouter()
 def setup_routes(service):
     @router.post("/jobs", response_model=JobCreateResponse)
     async def create_job(
-        request: Request,
         model: str = Form(...),
         text: str = Form(...),
         language: str = Form("vi"),
         audio: UploadFile | None = File(None),
+        temperature: float = Form(1.0),
+        top_k: int = Form(50),
+        speed: float = Form(1.0),
+        preset_voice: str = Form(None),
+        sample_text: str = Form(""),
+        backbone_repo: str = Form(None),
+        codec_repo: str = Form(None),
+        speaker: str = Form(None),
+        noise_scale: float = Form(None),
+        noise_w: float = Form(None),
+        sentence_silence: float = Form(None),
     ):  
-        # 1. Thu thập tất cả form fields khác
-        form_data = await request.form()
+        
         params = {}
-        for key, value in form_data.items():
-            if key not in ["model", "text", "language", "audio"]:
-                params[key] = value
+        # Các trường mặc định
+        params.update({
+            "temperature": temperature,
+            "top_k": top_k,
+            "speed": speed,
+            "preset_voice": preset_voice,
+            "sample_text": sample_text,
+            "backbone_repo": backbone_repo,
+            "codec_repo": codec_repo,
 
-        # 2. Xử lý file audio nếu có
+        })
+        
+        # Xử lý file audio nếu có
         sample_audio_path = None
         if audio is not None:
             path = save_sample_audio_file(audio)
