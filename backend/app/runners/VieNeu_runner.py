@@ -23,12 +23,12 @@ class VieNeuRunner(Runner):
             script_path = self.script_path,
             input_text =  req.text,
             output_path = str(wav_path.absolute()),
-            temperature = req.params.get("temperature", 1.0),
-            preset_voice = req.params.get("preset_voice", "Binh"),
+            # temperature = req.params.get("temperature", 1.0),
+            # preset_voice = req.params.get("preset_voice", "Binh"),
             sample_audio_path = str(Path(req.params["sample_audio_path"]).absolute()) if req.params.get("sample_audio_path") else None,
-            sample_text = req.params.get("sample_text", ""),
-            top_k = req.params.get("top_k", 50),
-            seed = req.params.get("seed", 42),
+            # sample_text = req.params.get("sample_text", ""),
+            # top_k = req.params.get("top_k", 50),
+            # seed = req.params.get("seed", 42),
         )
         print(f"Executing command: {' '.join(cmd)}")
         cwd = str(Path(self.script_path).parent)
@@ -56,13 +56,13 @@ class VieNeuRunner(Runner):
             json.dump({
                 "model": req.model, 
                 "text": req.text,
-                "preset_voice": req.params.get("preset_voice", "None"),
+                # "preset_voice": req.params.get("preset_voice", "None"),
                 "sample_audio_path": req.params.get("sample_audio_path", "None"),
-                "sample_text": req.params.get("sample_text", "None"),
-                "temperature": req.params.get("temperature", 1.0),
-                "top_k": req.params.get("top_k", 50),
-                "speed": req.params.get("speed", 1.0),
-                "seed": req.params.get("seed", 42),
+                # "sample_text": req.params.get("sample_text", "None"),
+                # "temperature": req.params.get("temperature", 1.0),
+                # "top_k": req.params.get("top_k", 50),
+                # "speed": req.params.get("speed", 1.0),
+                # "seed": req.params.get("seed", 42),
             }
             , f)
 

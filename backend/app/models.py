@@ -14,6 +14,7 @@ class TTSRequest:
     model: str
     text: str
     language: str = "vi"
+    ref_text: Optional[str] = None
     params: dict[str, Any] = field(default_factory=dict)
 
 @dataclass

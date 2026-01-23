@@ -14,13 +14,15 @@ def setup_routes(service):
         model: str = Form(...),
         text: str = Form(...),
         language: str = Form("vi"),
+        speech: str = Form(...),
         audio: UploadFile | None = File(None),
+        ref_text: str | None = Form(None),
     ):  
         # 1. Thu thập tất cả form fields khác
         form_data = await request.form()
         params = {}
         for key, value in form_data.items():
-            if key not in ["model", "text", "language", "audio"]:
+            if key not in ["model", "text", "language", "speech", "audio", "ref_text"]:
                 params[key] = value
 
         # 2. Xử lý file audio nếu có
