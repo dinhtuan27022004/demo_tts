@@ -127,3 +127,24 @@ class F5Runner(Runner):
             audio_path=str(output_wav_path),
             meta_path=str(meta_path)
         )
+
+    def get_config(self) -> dict:
+        return {
+            "parameters": {
+                "speed": {
+                    "type": "float", 
+                    "default": 1.0, 
+                    "min": 0.5, 
+                    "max": 2.0
+                },
+                "sample_text": {
+                    "type": "string", 
+                    "default": None, 
+                    "optional": True
+                },
+                "sample_audio_path": {
+                    "type": "file", 
+                    "optional": True
+                }
+            }
+        }

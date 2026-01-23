@@ -1,8 +1,8 @@
 from fastapi import APIRouter, HTTPException
-from app.schemas import JobCreate, JobCreateResponse, JobStatusResponse
+from app.schemas import JobCreate, JobCreateResponse, JobStatusResponse, ModelConfigResponse
 from app.models import TTSRequest
 from app.utils.file_util import save_sample_audio_file
-from fastapi import Form, File, UploadFile, BackgroundTasks
+from fastapi import Form, File, UploadFile, BackgroundTasks, Request
 from fastapi.responses import FileResponse
 
 router = APIRouter()
@@ -10,31 +10,33 @@ router = APIRouter()
 def setup_routes(service):
     @router.post("/jobs", response_model=JobCreateResponse)
     async def create_job(
+        request: Request,
         model: str = Form(...),
         text: str = Form(...),
         language: str = Form("vi"),
-        preset_voice: str | None = Form(None),
-
         audio: UploadFile | None = File(None),
     ):  
-        if audio != None:
-            sample_audio_path = save_sample_audio_file(audio.file)
-        else:
-            sample_audio_path = None
-        print(model)
-        print(text)
-        print(language)
-        print(sample_audio_path)
-        print(preset_voice)
+        # 1. Thu thập tất cả form fields khác
+        form_data = await request.form()
+        params = {}
+        for key, value in form_data.items():
+            if key not in ["model", "text", "language", "audio"]:
+                params[key] = value
+
+        # 2. Xử lý file audio nếu có
+        sample_audio_path = None
+        if audio is not None:
+            path = save_sample_audio_file(audio)
+            sample_audio_path = str(path) if path else None
+            params["sample_audio_path"] = sample_audio_path
+
+        print(f"Model: {model} | Text: {text} | Params: {params}")
 
         req = TTSRequest(
             model=model,
             text=text,
             language=language,
-            params={
-                "sample_audio_path" : sample_audio_path,
-                "preset_voice" : preset_voice,
-            }
+            params=params
         )
         job = await service.create_job(req)
         return {
@@ -55,6 +57,7 @@ def setup_routes(service):
             "error": job.error,
         }
 
+
     @router.get("/jobs/{job_id}/download")
     def download_job(job_id: str):
         job = service.get_job(job_id)
@@ -62,6 +65,14 @@ def setup_routes(service):
             raise HTTPException(404)
         if job.status != "done":
             raise HTTPException(status_code=400, detail="Audio is not ready yet")
+        
+        if not job.result:
+             # Job done but no result -> Likely error in runner or data corruption
+             raise HTTPException(status_code=404, detail="Audio file not found (No result)")
+
+        import os
+        if not os.path.exists(job.result.audio_path):
+            raise HTTPException(status_code=404, detail="Audio file missing on server")
         
         return FileResponse(
             path=job.result.audio_path, 

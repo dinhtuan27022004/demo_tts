@@ -17,3 +17,16 @@ class JobStatusResponse(BaseModel):
     progress: float
     result: Optional[dict] = None
     error: Optional[str] = None
+
+class ParameterConfig(BaseModel):
+    type: str
+    default: Optional[Any] = None
+    min: Optional[float] = None
+    max: Optional[float] = None
+    options: Optional[list[str]] = None
+    optional: bool = False
+    label: Optional[str] = None
+
+class ModelConfigResponse(BaseModel):
+    model: str
+    parameters: dict[str, ParameterConfig]
