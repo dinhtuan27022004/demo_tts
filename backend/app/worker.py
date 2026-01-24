@@ -17,7 +17,7 @@ class Worker:
                 continue
             print(f"[Worker] Bắt đầu xử lý Job: {job_id} | Model: {job.request.model}")
             try:
-                self.service.update_job(job_id, status=JobStatus.RUNNING, progress=0.1)
+                await self.service.update_job(job_id, status=JobStatus.RUNNING, progress=0.1)
 
                 runner = self.runners.get(job.request.model)
                 if not runner:
@@ -25,9 +25,9 @@ class Worker:
                 
                 result = await asyncio.to_thread(runner.run, job_id, job.request)
 
-                self.service.update_job(job_id, status=JobStatus.DONE, progress=1.0, result=result)
+                await self.service.update_job(job_id, status=JobStatus.DONE, progress=1.0, result=result)
                 print(f"✅ [Worker job {job_id} Done]")
             except Exception as e:
-                self.service.update_job(job_id, status=JobStatus.FAILED, error=str(e))
+                await self.service.update_job(job_id, status=JobStatus.FAILED, error=str(e))
             finally:
                 self.queue.task_done()

@@ -9,7 +9,7 @@ JOBS_FILE = JOBS_DIR / "jobs.json"
 JOBS_DIR.mkdir(exist_ok=True)
 
 class JobService:
-    def __init__(self, concurrency: int = 1):
+    def __init__(self, concurrency: int = 2):
         self.jobs: dict[str, Job] = self._load_jobs()
         self.queue: asyncio.Queue[str] = asyncio.Queue()
         self.worker = Worker(self, self.queue)
@@ -58,21 +58,21 @@ class JobService:
         job_id = f"{int(time.time())}_{secrets.token_hex(4)}"
         job = Job(job_id=job_id, request=req)
         self.jobs[job_id] = job
-        self._save_jobs()
+        await self._save_jobs()
         await self.queue.put(job_id)
         return job
 
     def get_job(self, job_id: str) -> Job | None:
         return self.jobs.get(job_id)
 
-    def update_job(self, job_id: str, status: JobStatus = None, progress: float = None, result: TTSResult = None, error: str = None):
+    async def update_job(self, job_id: str, status: JobStatus = None, progress: float = None, result: TTSResult = None, error: str = None):
         if job_id in self.jobs:
             job = self.jobs[job_id]
             if status: job.status = status
             if progress is not None: job.progress = progress
             if result: job.result = result
             if error: job.error = error
-            self._save_jobs()
+            await self._save_jobs()
 
     def get_model_config(self, model_name: str) -> dict | None:
         runner = self.worker.runners.get(model_name)
@@ -80,11 +80,18 @@ class JobService:
             return None
         return runner.get_config()["parameters"]
 
-    def _save_jobs(self):
+    async def _save_jobs(self):
         try:
-            data = {jid: asdict(job) for jid, job in self.jobs.items()}
-            with open(JOBS_FILE, "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
+            # Capture jobs snapshot to avoid dictionary size changes during iteration in the thread
+            jobs_snapshot = list(self.jobs.values())
+            
+            def sync_save():
+                # Perform expensive asdict conversion and file I/O in worker thread
+                data = {job.job_id: asdict(job) for job in jobs_snapshot}
+                with open(JOBS_FILE, "w", encoding="utf-8") as f:
+                    json.dump(data, f, ensure_ascii=False, indent=2)
+            
+            await asyncio.to_thread(sync_save)
         except Exception as e:
             print(f"[Service] Error saving jobs: {e}")
 

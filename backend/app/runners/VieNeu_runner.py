@@ -75,6 +75,32 @@ class VieNeuRunner(Runner):
     def get_config(self) -> dict:
         return {
             "parameters": {
+                "preset_voice": {
+                    "type": "select",
+                    "options": ['Binh', 'Tuyen', 'Vinh', 'Doan', 'Ly', 'Ngoc'], # Cần cập nhật đúng danh sách
+                    "default": "Binh"
+                },
+                "backbone_repo": {
+                    "type": "select", 
+                    "options": [
+                        "pnnbao-ump/VieNeu-TTS",
+                        "pnnbao-ump/VieNeu-TTS-0.3B", 
+                        "pnnbao-ump/VieNeu-TTS-q8-gguf",
+                        "pnnbao-ump/VieNeu-TTS-q4-gguf",
+                        "pnnbao-ump/VieNeu-TTS-0.3B-q4-gguf",
+                        "pnnbao-ump/VieNeu-TTS-0.3B-q8-gguf"
+                    ],
+                    "default": "pnnbao-ump/VieNeu-TTS"
+                },
+                "codec_repo": {
+                    "type": "select",
+                    "options": [
+                        "neuphonic/distill-neucodec",
+                        "neuphonic/neucodec",
+                        "neuphonic/neucodec-onnx-decoder-int8"
+                    ],
+                    "default": "neuphonic/distill-neucodec"          
+                },
                 "temperature": {
                     "type": "float", 
                     "default": 1.0, 
@@ -93,41 +119,16 @@ class VieNeuRunner(Runner):
                     "min": 0.5, 
                     "max": 2.0
                 },
-                "preset_voice": {
-                    "type": "select",
-                    "options": ["Binh", "Linh", "Minh"], # Cần cập nhật đúng danh sách
-                    "default": "Binh"
-                },
+                
                 "sample_audio_path": {
                     "type": "file", 
-                    "optional": True
+                    "default": None
                 },
                 "sample_text": {
                     "type": "string", 
-                    "optional": True
+                    "default": None
                 },
-                "backbone_repo": {
-                    "type": "string", 
-                    "optional": True,
-                    "options": [
-                        "pnnbao-ump/VieNeu-TTS",
-                        "pnnbao-ump/VieNeu-TTS-0.3B", 
-                        "pnnbao-ump/VieNeu-TTS-q8-gguf",
-                        "pnnbao-ump/VieNeu-TTS-q4-gguf",
-                        "pnnbao-ump/VieNeu-TTS-0.3B-q4-gguf",
-                        "pnnbao-ump/VieNeu-TTS-0.3B-q8-gguf"
-                    ],
-                    "default": "pnnbao-ump/VieNeu-TTS"
-                },
-                "codec_repo": {
-                    "type": "string",
-                    "options": [
-                        "neuphonic/distill-neucodec",
-                        "neuphonic/neucodec",
-                        "neuphonic/neucodec-onnx-decoder-int8"
-                    ],
-                    "default": "neuphonic/distill-neucodec"          
-                },
+                
                 
             }
         }

@@ -5,9 +5,9 @@ from .config_handler import fetch_and_store_config
 
 def render_sidebar():
     """Main sidebar entry point."""
-    st.sidebar.title("⚙️ Cấu hình Model")
+    st.sidebar.title("⚙️ CONFIG")
     
-    models = ["VieNeu-TTS", "F5-TTS", "Viet-TTS", "Piper"]
+    models = ["VieNeu-TTS", "F5-TTS", "Viet-TTS", "Piper", "XTTS-v2"]
     
     selected_model = render_model_selector(models, st.session_state.selected_model)
     
@@ -15,8 +15,6 @@ def render_sidebar():
         st.session_state.selected_model = selected_model
         fetch_and_store_config(selected_model)
 
-    st.sidebar.divider()
-    
     params = render_dynamic_params(st.session_state.model_config)
     
     return selected_model, params

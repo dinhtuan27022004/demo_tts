@@ -62,7 +62,7 @@ def setup_routes(service):
         }
 
     @router.get("/jobs/{job_id}", response_model=JobStatusResponse)
-    def get_job(job_id: str):
+    async def get_job(job_id: str):
         job = service.get_job(job_id)
         if not job:
             raise HTTPException(404)
@@ -96,4 +96,11 @@ def setup_routes(service):
             media_type="audio/wav", 
             filename=f"tts_{job_id}.wav" # Tên file khi user tải về
         )
+    @router.get("/models/config/{model_name}", response_model=ModelConfigResponse)
+    async def get_model_config(model_name: str):
+        config = service.get_model_config(model_name)
+        if not config:
+            raise HTTPException(404, detail=f"Model '{model_name}' not found")
+        return {"model": model_name, "parameters": config}
+
     return router

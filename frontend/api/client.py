@@ -1,13 +1,14 @@
 import requests
 import os
 
-BASE_URL = os.getenv("BACKEND_URL", "http://localhost:8200")
+BASE_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 
 def get_model_config(model_name: str):
     """Fetch model parameters and configurations."""
     try:
         response = requests.get(f"{BASE_URL}/models/config/{model_name}")
         response.raise_for_status()
+        print(response.json())
         return response.json()
     except Exception as e:
         print(f"Error fetching config for {model_name}: {e}")
@@ -43,9 +44,8 @@ def get_job_status(job_id: str):
         print(f"Error fetching job status for {job_id}: {e}")
         return None
 
-def get_audio_url(file_path: str):
-    """Generate URL to access result audio file if served statically, or proxy it."""
-    # If the backend serves artifacts statically:
-    if file_path.startswith("artifacts/"):
-        return f"{BASE_URL}/{file_path}"
+def get_audio_url(job_id: str):
+    """Generate URL to access result audio file via the download endpoint."""
+    if job_id:
+        return f"{BASE_URL}/jobs/{job_id}/download"
     return None

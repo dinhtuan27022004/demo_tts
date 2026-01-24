@@ -6,8 +6,34 @@ def render_dynamic_params(config):
     if not config:
         return params
 
-    st.sidebar.subheader("Tham số Inference")
+    st.sidebar.subheader("Tham số: ")
+    
+    # Check for cloning support and show toggle
+    if "sample_audio_path" in config:
+        use_cloning = st.sidebar.toggle("Sử dụng Voice Cloning", key="use_voice_cloning", value=False)
+        if use_cloning:
+            params["audio"] = st.sidebar.file_uploader(
+                "Upload Audio Sample", 
+                type=["wav"], 
+                key="audio_sample"
+            )
+        
+            if "sample_text" in config:
+                params["sample_text"] = st.sidebar.text_area(
+                    "Sample Text", 
+                    value=config.get("sample_text").get("default"), 
+                    key="sample_text", 
+                    placeholder="Nhập văn bản match với giọng nói"
+                )
+
     for key, meta in config.items():
+        if key == "sample_text" or key == "sample_audio_path":
+            continue
+        
+        # Hide preset_voice if cloning is enabled
+        if key == "preset_voice" and use_cloning:
+            continue
+
         # Ensure label is always a string
         label = str(meta.get("label") or key.replace("_", " ").title())
         p_type = meta.get("type", "str")
@@ -59,23 +85,13 @@ def render_dynamic_params(config):
             except Exception as e:
                 st.sidebar.error(f"Lỗi selectbox {key}: {e}")
                 params[key] = st.sidebar.text_input(label, value=str(default or ""), key=f"param_err_sel_{key}")
+            
         elif p_type == "bool":
             params[key] = st.sidebar.toggle(
                 label,
                 value=bool(default),
                 key=f"param_{key}"
             )
-        else:
-            params[key] = st.sidebar.text_input(
-                label,
-                value=str(default) if default is not None else "",
-                key=f"param_{key}"
-            )
             
-    # Special handling for voice cloning
-    if "audio" in config or any("audio" in k for k in config.keys()):
-        st.sidebar.divider()
-        st.sidebar.subheader("Voice Cloning")
-        params["audio"] = st.sidebar.file_uploader("Upload Audio Sample", type=["wav", "mp3"])
-        
+
     return params
