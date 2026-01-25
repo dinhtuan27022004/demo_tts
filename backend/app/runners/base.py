@@ -1,29 +1,47 @@
+import os
+import json
+import subprocess
 from abc import ABC, abstractmethod
+from pathlib import Path
 from app.models import TTSRequest, TTSResult
+from app.utils.path_util import get_artifact_dir
 
 class Runner(ABC):
     """
-    Lớp trừu tượng (Abstract Base Class).
-    Tất cả các Runner (Dummy, F5, XTTS...) đều phải kế thừa từ lớp này.
+    Abstract Base Class for all TTS Runners.
     """
 
     @abstractmethod
     def run(self, job_id: str, req: TTSRequest) -> TTSResult:
-        """
-        Hàm thực thi chính.
-        
-        Args:
-            job_id (str): ID duy nhất của request (dùng để tạo tên folder/file).
-            req (TTSRequest): Object chứa dữ liệu đầu vào (text, speed, path giọng mẫu...).
-            
-        Returns:
-            TTSResult: Object chứa đường dẫn file kết quả và metadata.
-        """
+        """Execute the TTS generation."""
         pass
 
     @abstractmethod
     def get_config(self) -> dict:
-        """
-        Trả về cấu hình tham số hỗ trợ của runner.
-        """
+        """Return the configuration parameters for the runner."""
         pass
+
+    def _prepare_job_dir(self, job_id: str) -> tuple[Path, Path, Path]:
+        """Setup job directory and return (job_dir, wav_path, meta_path)."""
+        job_dir = get_artifact_dir() / job_id
+        job_dir.mkdir(parents=True, exist_ok=True)
+        return job_dir, job_dir / "output.wav", job_dir / "meta.json"
+
+    def _run_subprocess(self, cmd: list[str], cwd: str = None, env: dict = None) -> int:
+        """Helper to run a subprocess and stream output."""
+        print(f"Executing command: {' '.join(cmd)}")
+        process = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            cwd=cwd
+        )
+        for line in process.stdout:
+            print(line, end="")
+        return process.wait()
+
+    def _save_metadata(self, path: Path, data: dict):
+        """Standard helper to save metadata JSON."""
+        with path.open("w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)

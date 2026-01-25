@@ -1,0 +1,99 @@
+import math, json, os
+from pathlib import Path
+from app.runners.base import Runner
+from app.models import TTSRequest, TTSResult
+from app.runners.build_cmd import build_piper_command
+
+
+class PiperRunner(Runner):
+    def __init__(self):
+        self.python_path = os.getenv("PIPER_PYTHON_PATH", "/home/tuan/miniconda3/envs/tts/bin/python")
+        self.script_path = os.getenv("PIPER_SCRIPT_PATH", "/mnt/c/Python/piper-tts/main.py")
+
+    def run(self, job_id: str, req: TTSRequest) -> TTSResult:
+        job_dir, wav_path, meta_path = self._prepare_job_dir(job_id)
+        
+        # Convert Windows path to WSL path for the backend logic if needed
+        # But since the runner executes in WSL, and _prepare_job_dir likely returns paths
+        # that are mountable, we should ensure they are in /mnt/c format.
+        
+        # Assuming wav_path is already in a format compatible with WSL (e.g. /mnt/c/...)
+        # if the whole backend is running in WSL.
+        
+        cmd = build_piper_command(
+            python_path = self.python_path,
+            script_path = self.script_path,
+            input_text =  req.text,
+            output_path = str(wav_path.absolute()),
+            params = req.params
+        )
+        
+        cwd = str(Path(self.script_path).parent)
+        self._run_subprocess(cmd, cwd=cwd)
+
+        self._save_metadata(meta_path, {
+            "model": req.model, 
+            "text": req.text,
+            **req.params
+        })
+
+        return TTSResult(
+            audio_path=str(wav_path),
+            meta_path=str(meta_path),
+        )
+
+    def get_config(self) -> dict:
+        return {
+            "parameters": {
+                "speed": {
+                    "type": "float", 
+                    "default": 1.0, 
+                    "min": 0.5, 
+                    "max": 2.0,
+                    "label": "Tốc độ (length_scale)"
+                },
+                "preset_voice": {
+                    "type": "select",
+                    "options": [
+                        "vi_VN-25hours_single-low",
+                        "vi_VN-vais1000-medium",
+                        "vi_VN-vivos-x_low"
+                    ],
+                    "default": "vi_VN-vais1000-medium",
+                    "label": "Giọng đọc"
+                },
+                "noise_scale": {
+                    "type": "float",
+                    "default": 0.667,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "label": "Độ biến thiên (noise_scale)"
+                },
+                "noise_w": {
+                    "type": "float",
+                    "default": 0.8,
+                    "min": 0.0,
+                    "max": 1.0,
+                    "label": "Độ rộng âm tiết (noise_w)"
+                },
+                "sentence_silence": {
+                    "type": "float",
+                    "default": 0.2,
+                    "min": 0.0,
+                    "max": 3.0,
+                    "label": "Khoảng lặng câu"
+                },
+                "volume": {
+                    "type": "float",
+                    "default": 1.0,
+                    "min": 0.0,
+                    "max": 2.0,
+                    "label": "Âm lượng"
+                },
+                "no_normalize": {
+                    "type": "boolean",
+                    "default": False,
+                    "label": "Không chuẩn hóa"
+                }
+            }
+        }

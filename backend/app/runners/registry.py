@@ -1,8 +1,8 @@
-from app.runners.VieNeu_runner import VieNeuRunner
-from app.runners.f5_run import F5Runner
-from app.runners.VietTTS_runner import VietTTSRunner
-from app.runners.Piper_runner import PiperRunner
-from app.runners.xtts_run import XTTSRunner
+from app.runners.models.vieneu_runner import VieNeuRunner
+from app.runners.models.f5_run import F5Runner
+from app.runners.models.viettts_runner import VietTTSRunner
+from app.runners.models.piper_runner import PiperRunner
+from app.runners.models.xtts_run import XTTSRunner
 
 def build_registry():
     return {

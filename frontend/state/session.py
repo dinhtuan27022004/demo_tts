@@ -1,35 +1,30 @@
 import streamlit as st
 
 def init_state():
-    """Initialize session state variables."""
-    if "logs" not in st.session_state:
-        st.session_state.logs = []
-    
-    if "current_job_id" not in st.session_state:
-        st.session_state.current_job_id = None
-        
-    if "job_status" not in st.session_state:
-        st.session_state.job_status = None
-        
-    if "last_result" not in st.session_state:
-        st.session_state.last_result = None
-
-    if "model_config" not in st.session_state:
-        st.session_state.model_config = {}
-
-    if "selected_model" not in st.session_state:
-        st.session_state.selected_model = "VieNeu-TTS"
+    """Initialize session state variables with defaults."""
+    defaults = {
+        "logs": [],
+        "current_job_id": None,
+        "job_status": None,
+        "last_result": None,
+        "model_config": {},
+        "selected_model": "VieNeu-TTS"
+    }
+    for key, val in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key] = val
 
 def add_log(message: str):
-    """Add a message to the session logs."""
+    """Add a message to the session logs (keep last 100)."""
     st.session_state.logs.append(message)
-    # Keep only last 100 logs
     if len(st.session_state.logs) > 100:
         st.session_state.logs = st.session_state.logs[-100:]
 
 def clear_logs():
-    """Clear all logs."""
+    """Reset session state related to jobs and logs."""
     st.session_state.logs = []
-    st.session_state.last_result = None
-    st.session_state.current_job_id = None
-    st.session_state.job_status = None
+    st.session_state.update({
+        "last_result": None,
+        "current_job_id": None,
+        "job_status": None
+    })

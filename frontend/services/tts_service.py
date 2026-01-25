@@ -7,20 +7,13 @@ from ui.log import update_job_display
 class TTSService:
     @staticmethod
     def run_tts_job(model: str, text: str, params: dict):
-        """Prepare payload and trigger TTS job."""
         if not text.strip():
-            st.warning("Vui lòng nhập văn bản!")
-            return None
+            return st.warning("Vui lòng nhập văn bản!")
 
-        # Prepare payload
-        payload = {
-            "model": model,
-            "text": text,
-        }
-        # Copy params and handle special cases
-        params_copy = params.copy()
-        audio_file = params_copy.pop("audio", None)
-        payload.update(params_copy)
+        payload = {"model": model, "text": text}
+        p_copy = params.copy()
+        audio_file = p_copy.pop("audio", None)
+        payload.update(p_copy)
 
         with st.spinner("Đang tạo job..."):
             resp = create_job(payload, audio_file)
@@ -29,41 +22,32 @@ class TTSService:
                 st.session_state.current_job_id = job_id
                 add_log(f"🚀 Job đã được tạo: {job_id}")
                 return job_id
-            else:
-                st.error("Không thể tạo job. Vui lòng kiểm tra lại backend.")
-                return None
+            st.error("Không thể tạo job. Vui lòng kiểm tra lại backend.")
 
     @staticmethod
     def handle_polling():
-        """Handle status polling for the current active job."""
         if not st.session_state.current_job_id:
             return
 
         job_id = st.session_state.current_job_id
-        status_resp = get_job_status(job_id)
+        res = get_job_status(job_id)
+        if not res: return
+
+        status = res.get("status", "").lower()
+        msg = update_job_display(job_id, status, res.get("progress", 0.0), res.get("error"))
         
-        if status_resp:
-            status = status_resp.get("status", "").lower()
-            progress = status_resp.get("progress", 0.0)
-            error = status_resp.get("error")
-            result = status_resp.get("result")
+        if not st.session_state.logs or st.session_state.logs[-1] != msg:
+            add_log(msg)
             
-            # Update UI display and log if changed
-            current_msg = update_job_display(job_id, status, progress, error)
-            if not st.session_state.logs or st.session_state.logs[-1] != current_msg:
-                add_log(current_msg)
-                
-            if status in ["done"]:
-                st.session_state.last_result = result
-                st.session_state.last_job_id = job_id
-                st.session_state.current_job_id = None
-                add_log(f"✅ Job {job_id} đã hoàn thành!")
-                st.rerun()
-            elif status == "failed":
-                st.session_state.current_job_id = None
-                add_log(f"❌ Job {job_id} thất bại: {error}")
-                st.rerun()
-            else:
-                # Still running, wait a bit and rerun
-                time.sleep(2)
-                st.rerun()
+        if status in ["done", "failed"]:
+            st.session_state.update({
+                "last_result": res.get("result") if status == "done" else None,
+                "last_job_id": job_id,
+                "current_job_id": None
+            })
+            if status == "done": add_log(f"✅ Job {job_id} đã hoàn thành!")
+            else: add_log(f"❌ Job {job_id} thất bại: {res.get('error')}")
+            st.rerun()
+        else:
+            time.sleep(2)
+            st.rerun()

@@ -1,15 +1,15 @@
-import asyncio, secrets, time, json, os
+import asyncio, secrets, time, json
 from pathlib import Path
 from dataclasses import asdict
 from app.models import Job, TTSRequest, TTSResult, JobStatus
 from app.worker import Worker
+from app.utils.path_util import get_artifact_dir
 
-JOBS_DIR = Path("artifacts")
+JOBS_DIR = get_artifact_dir()
 JOBS_FILE = JOBS_DIR / "jobs.json"
-JOBS_DIR.mkdir(exist_ok=True)
 
 class JobService:
-    def __init__(self, concurrency: int = 2):
+    def __init__(self, concurrency: int = 1):
         self.jobs: dict[str, Job] = self._load_jobs()
         self.queue: asyncio.Queue[str] = asyncio.Queue()
         self.worker = Worker(self, self.queue)
