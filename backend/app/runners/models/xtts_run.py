@@ -76,11 +76,6 @@ class XTTSRunner(Runner):
                     "type": "file", 
                     "optional": True
                 },
-                "sample_text": {
-                    "type": "string", 
-                    "default": None,
-                    "optional": True
-                },
                 "use_vinorm": {
                     "type": "bool", 
                     "default": False

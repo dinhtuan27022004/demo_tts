@@ -31,8 +31,6 @@ def _render_player(job_id):
 
 def update_job_display(job_id, status, runtime=None, error=None):
     msg = f"[{job_id}] Trạng thái: {status}"
-    if runtime is not None:
-        msg += f"\n Thời gian chạy: {runtime:.2f}s"
     if error:
         msg += f"\n Lỗi: {error}" 
     return msg
