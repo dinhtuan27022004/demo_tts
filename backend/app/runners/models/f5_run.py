@@ -20,28 +20,40 @@ class F5Runner(Runner):
         job_dir, output_wav_path, meta_path = self._prepare_job_dir(job_id)
         output_wav_name = output_wav_path.name
 
-        # 3. XỬ LÝ REF AUDIO & PARAMS
+        # 1. Lấy thông tin audio từ request
         user_audio_path = getattr(req, "ref_audio_path", None) or req.params.get("sample_audio_path")
-        current_ref_audio = user_audio_path
-        
-        if not current_ref_audio or str(current_ref_audio) == "None":
-            if os.path.exists(self.default_ref_audio):
-                current_ref_audio = self.default_ref_audio
-            else:
-                raise FileNotFoundError(f"Không tìm thấy file giọng mặc định tại: {self.default_ref_audio}")
-        
-        ref_text = getattr(req, "ref_text", None) or "cả hai bên hãy cố gắng hiểu cho nhau"
-        speed = getattr(req, "speed", None) or req.params.get("speed", 1.0)
+        user_ref_text = req.params.get("sample_text", "").strip()
 
-        # 4. XÂY DỰNG CÂU LỆNH
+        # 2. Quyết định dùng Voice nào và Text nào
+        if not user_audio_path or str(user_audio_path) == "None":
+            # TRƯỜNG HỢP: KHÔNG CÓ AUDIO -> Dùng mặc định cả đôi
+            current_ref_audio = self.default_ref_audio
+            ref_text = "Cả hai bên hãy cố gắng hiểu cho nhau"
+            print(f"ℹ️ [Job {job_id}] No audio provided. Using default voice & text.")
+        else:
+            # TRƯỜNG HỢP: CÓ AUDIO -> Phải dùng đúng text của audio đó
+            current_ref_audio = user_audio_path
+            # Nếu user gửi kèm text thì dùng, nếu không thì để trống (hoặc bạn tự điền text của file đó vào đây)
+            ref_text = user_ref_text 
+            print(f"ℹ️ [Job {job_id}] User audio detected. Ref text: '{ref_text}'")
+
+        # 3. Các tham số khác
+        speed = req.params.get("speed", 1.0)
+        temperature = req.params.get("temperature", 1.0)
+        top_k = req.params.get("top_k", 50)
+
+        # 4. CẬP NHẬT PARAMS ĐỂ BUILD COMMAND
         req.params.update({
             "ref_audio_path": current_ref_audio,
             "ref_text": ref_text,
             "speed": speed,
+            "temperature": temperature,
+            "top_k": top_k,
             "vocab_file": self.vocab_file if os.path.exists(self.vocab_file) else None,
             "ckpt_file": self.ckpt_file if os.path.exists(self.ckpt_file) else None
         })
 
+        # 5. XÂY DỰNG CÂU LỆNH & THỰC THI
         cmd = build_f5_command(
             cli_path=self.cli_path,
             input_text=req.text,
@@ -50,24 +62,19 @@ class F5Runner(Runner):
             params=req.params
         )
 
-        # 5. THỰC THI
-        print(f"🎤 [Job {job_id}] Đang chạy F5-TTS...")
+        print(f"🎤 [Job {job_id}] F5-TTS | Ref: {'Mặc định' if current_ref_audio == self.default_ref_audio else 'User'}")
         self._run_subprocess(cmd)
 
         # 6. LƯU METADATA
         self._save_metadata(meta_path, {
             "job_id": job_id,
             "model": "F5-TTS",
-            "text_input": req.text,
             "ref_audio_used": str(current_ref_audio),
             "ref_text_used": ref_text,
             **req.params
         })
 
-        return TTSResult(
-            audio_path=str(output_wav_path),
-            meta_path=str(meta_path)
-        )
+        return TTSResult(audio_path=str(output_wav_path), meta_path=str(meta_path))
 
     def get_config(self) -> dict:
         return {
