@@ -63,19 +63,34 @@ class JobService:
         print(f"[Service] Đã đưa Job {job_id} vào hàng đợi xử lý")
         return job
 
-    def get_job(self, job_id: str) -> Job | None:
+    def get_job(
+        self, 
+        job_id: str
+    ) -> Job | None:
         return self.jobs.get(job_id)
 
-    async def update_job(self, job_id: str, status: JobStatus = None, progress: float = None, result: TTSResult = None, error: str = None):
+    async def update_job(
+        self, 
+        job_id: str, 
+        status: JobStatus = None,  
+        result: TTSResult = None, 
+        error: str = None, 
+        start_time: float = None, 
+        runtime: float = None
+    ):
         if job_id in self.jobs:
             job = self.jobs[job_id]
             if status: job.status = status
-            if progress is not None: job.progress = progress
             if result: job.result = result
             if error: job.error = error
+            if start_time is not None: job.start_time = start_time
+            if runtime is not None: job.runtime = runtime
             await self._save_jobs()
 
-    def get_model_config(self, model_name: str) -> dict | None:
+    def get_model_config(
+        self, 
+        model_name: str
+    ) -> dict | None:
         runner = self.worker.runners.get(model_name)
         if not runner:
             return None

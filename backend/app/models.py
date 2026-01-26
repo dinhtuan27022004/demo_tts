@@ -30,3 +30,5 @@ class Job:
     result: Optional[TTSResult] = None
     error: Optional[str] = None
     created_at: float = field(default_factory=time.time)
+    start_time: Optional[float] = None
+    runtime: Optional[float] = None

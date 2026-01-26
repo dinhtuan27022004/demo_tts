@@ -23,7 +23,7 @@ class TTSService:
             if resp and "job_id" in resp:
                 job_id = resp["job_id"]
                 st.session_state.current_job_id = job_id
-                add_log(f"🚀 Job đã được tạo: {job_id}")
+                add_log(f"🚀 Job [{job_id}] đã được tạo")
                 return job_id
             st.error("Không thể tạo job. Vui lòng kiểm tra lại backend.")
 
@@ -37,7 +37,7 @@ class TTSService:
         if not res: return
 
         status = res.get("status", "").lower()
-        msg = update_job_display(job_id, status, res.get("progress", 0.0), res.get("error"))
+        msg = update_job_display(job_id, status, res.get("runtime"), res.get("error"))
         
         if not st.session_state.logs or st.session_state.logs[-1] != msg:
             add_log(msg)
@@ -48,8 +48,8 @@ class TTSService:
                 "last_job_id": job_id,
                 "current_job_id": None
             })
-            if status == "done": add_log(f"✅ Job {job_id} đã hoàn thành!")
-            else: add_log(f"❌ Job {job_id} thất bại: {res.get('error')}")
+            if status == "done": add_log(f"✅ Job [{job_id}] đã hoàn thành trong {res.get('runtime'):.2f}s")
+            else: add_log(f"❌ Job [{job_id}] thất bại: {res.get('error')}")
             st.rerun()
         else:
             time.sleep(2)

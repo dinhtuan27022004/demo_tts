@@ -14,9 +14,9 @@ class JobCreateResponse(BaseModel):
 class JobStatusResponse(BaseModel):
     job_id: str
     status: str
-    progress: float
     result: Optional[dict] = None
     error: Optional[str] = None
+    runtime: Optional[float] = None
 
 class ParameterConfig(BaseModel):
     type: str

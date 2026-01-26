@@ -30,12 +30,15 @@ class PiperRunner(Runner):
             params = req.params
         )
         
-        cwd = str(Path(self.script_path).parent)
+        import time
+        start_t = time.time()
         self._run_subprocess(cmd, cwd=cwd)
+        runtime = time.time() - start_t
 
         self._save_metadata(meta_path, {
             "model": req.model, 
             "text": req.text,
+            "runtime": runtime,
             **req.params
         })
 

@@ -52,7 +52,10 @@ class F5Runner(Runner):
 
         # 5. THỰC THI
         print(f"🎤 [Job {job_id}] Đang chạy F5-TTS...")
+        import time
+        start_t = time.time()
         self._run_subprocess(cmd)
+        runtime = time.time() - start_t
 
         # 6. LƯU METADATA
         self._save_metadata(meta_path, {
@@ -61,6 +64,7 @@ class F5Runner(Runner):
             "text_input": req.text,
             "ref_audio_used": str(current_ref_audio),
             "ref_text_used": ref_text,
+            "runtime": runtime,
             **req.params
         })
 

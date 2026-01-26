@@ -43,8 +43,10 @@ class XTTSRunner(Runner):
             params=req.params
         )
 
-        print(f"🚀 [Job {job_id}] Bắt đầu chạy XTTSv2...")
+        import time
+        start_t = time.time()
         self._run_subprocess(cmd)
+        runtime = time.time() - start_t
 
         # 4. Ghi Meta Data
         self._save_metadata(meta_path, {
@@ -52,6 +54,7 @@ class XTTSRunner(Runner):
             "model": "XTTSv2",
             "text": req.text,
             "ref_audio": str(current_ref_audio),
+            "runtime": runtime,
             **req.params
         })
 

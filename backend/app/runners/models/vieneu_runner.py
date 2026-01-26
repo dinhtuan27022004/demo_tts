@@ -20,12 +20,18 @@ class VieNeuRunner(Runner):
             params = req.params
         )
         
+        import time
+        start_t = time.time()
+        
         cwd = str(Path(self.script_path).parent)
         self._run_subprocess(cmd, cwd=cwd)
+
+        runtime = time.time() - start_t
 
         self._save_metadata(meta_path, {
             "model": req.model, 
             "text": req.text,
+            "runtime": runtime,
             **req.params
         })
 

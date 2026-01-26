@@ -49,11 +49,18 @@ def setup_routes(service):
         
         # Xử lý file audio nếu có
         sample_audio_path = None
-        if audio is not None:
-            path = save_sample_audio_file(audio)
-            print(f"Saved sample audio to: {path}")
-            sample_audio_path = str(path) if path else None
-            params["sample_audio_path"] = sample_audio_path
+        if audio and audio.filename:
+            try:
+                path = save_sample_audio_file(audio)
+                if path:
+                    print(f"Saved sample audio to: {path}")
+                    sample_audio_path = str(path)
+                    params["sample_audio_path"] = sample_audio_path
+                else:
+                    print("Warning: save_sample_audio_file returned None")
+            except Exception as e:
+                print(f"Error saving audio file: {e}")
+                raise HTTPException(status_code=500, detail=f"Could not save uploaded audio: {str(e)}")
 
         print(f"Model: {model} | Text: {text} | Params: {params}")
 
@@ -79,6 +86,7 @@ def setup_routes(service):
             "status": job.status,
             "progress": job.progress,
             "result": job.result.__dict__ if job.result else None,
+            "runtime": job.runtime,
             "error": job.error,
         }
 

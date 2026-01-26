@@ -29,6 +29,10 @@ def _render_player(job_id):
         except Exception as e:
             st.error(f"Lỗi kết nối tới file audio: {e}")
 
-def update_job_display(job_id, status, progress, error=None):
-    msg = f"[{job_id}] Trạng thái: {status} | Tiến độ: {progress*100:.1f}%"
-    return msg + f" | Lỗi: {error}" if error else msg
+def update_job_display(job_id, status, runtime=None, error=None):
+    msg = f"[{job_id}] Trạng thái: {status}"
+    if runtime is not None:
+        msg += f"\n Thời gian chạy: {runtime:.2f}s"
+    if error:
+        msg += f"\n Lỗi: {error}" 
+    return msg
