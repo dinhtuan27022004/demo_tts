@@ -26,6 +26,8 @@ def _render_params(config):
     if "sample_audio_path" in config:
         if st.sidebar.toggle("Sử dụng Voice Cloning", key="use_cloning"):
             params["audio"] = st.sidebar.file_uploader("Upload Audio Sample", type=["wav"])
+            if params["audio"]:
+                st.sidebar.audio(params["audio"])
             if "sample_text" in config:
                 params["sample_text"] = st.sidebar.text_area("Sample Text", value=config["sample_text"].get("default", ""))
 
@@ -47,10 +49,11 @@ def _render_params(config):
                 step=v_type(meta.get("step", 0.1 if p_type == "float" else 1)),
                 key=f"p_{key}"
             )
-        elif p_type == "select" or "options" in meta:
-            opts = meta.get("options", [])
-            params[key] = st.sidebar.selectbox(label, opts, index=opts.index(default) if default in opts else 0, key=f"p_{key}")
-        elif p_type == "bool":
+        elif p_type == "select":
+            opts = meta.get("options")
+            if isinstance(opts, list) and len(opts) > 0:
+                params[key] = st.sidebar.selectbox(label, opts, index=opts.index(default) if default in opts else 0, key=f"p_{key}")
+        elif p_type in ["bool", "boolean"]:
             params[key] = st.sidebar.toggle(label, value=bool(default), key=f"p_{key}")
             
     return params

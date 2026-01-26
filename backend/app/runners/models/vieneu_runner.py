@@ -45,14 +45,14 @@ class VieNeuRunner(Runner):
                 "backbone_repo": {
                     "type": "select", 
                     "options": [
-                        "pnnbao-ump/VieNeu-TTS",
                         "pnnbao-ump/VieNeu-TTS-0.3B", 
+                        "pnnbao-ump/VieNeu-TTS",
                         "pnnbao-ump/VieNeu-TTS-q8-gguf",
                         "pnnbao-ump/VieNeu-TTS-q4-gguf",
                         "pnnbao-ump/VieNeu-TTS-0.3B-q4-gguf",
                         "pnnbao-ump/VieNeu-TTS-0.3B-q8-gguf"
                     ],
-                    "default": "pnnbao-ump/VieNeu-TTS"
+                    "default": "pnnbao-ump/VieNeu-TTS-0.3B"
                 },
                 "codec_repo": {
                     "type": "select",
@@ -90,7 +90,10 @@ class VieNeuRunner(Runner):
                     "type": "string", 
                     "default": None
                 },
-                
+                "use_vinorm": {
+                    "type": "bool", 
+                    "default": False
+                }
                 
             }
         }

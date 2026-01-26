@@ -86,6 +86,10 @@ class F5Runner(Runner):
                 "sample_audio_path": {
                     "type": "file", 
                     "optional": True
+                },
+                "use_vinorm": {
+                    "type": "bool", 
+                    "default": False
                 }
             }
         }

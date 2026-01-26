@@ -27,6 +27,7 @@ class JobService:
                 await self.queue.put(job_id)
 
     async def create_job(self, req: TTSRequest) -> Job:
+        print(f"[Service] Nhận yêu cầu tạo Job | Model: {req.model}")
         # 1. Lọc tham số dựa trên config của runner
         runner = self.worker.runners.get(req.model)
         if runner:
@@ -35,12 +36,10 @@ class JobService:
             for param_name, param_cfg in config.items():
                 val = req.params.get(param_name)
                 
-                # Nếu không có giá trị, dùng mặc định (nếu có)
                 if val is None:
                     if "default" in param_cfg:
                         val = param_cfg["default"]
                 
-                # Nếu là số, ép kiểu tương ứng
                 if val is not None:
                     try:
                         if param_cfg.get("type") == "float":
@@ -48,18 +47,20 @@ class JobService:
                         elif param_cfg.get("type") == "int":
                             val = int(val)
                     except (ValueError, TypeError):
-                        pass # Hoặc có thể log cảnh báo
+                        pass
                 
                 filtered_params[param_name] = val
             
-            # Cập nhật lại params đã được lọc
             req.params = filtered_params
 
         job_id = f"{int(time.time())}_{secrets.token_hex(4)}"
         job = Job(job_id=job_id, request=req)
         self.jobs[job_id] = job
+        print(f"[Service] Đã tạo Job: {job_id} | Trạng thái: {job.status}")
+        
         await self._save_jobs()
         await self.queue.put(job_id)
+        print(f"[Service] Đã đưa Job {job_id} vào hàng đợi xử lý")
         return job
 
     def get_job(self, job_id: str) -> Job | None:
@@ -82,18 +83,19 @@ class JobService:
 
     async def _save_jobs(self):
         try:
-            # Capture jobs snapshot to avoid dictionary size changes during iteration in the thread
+            # Chụp ảnh nhanh danh sách job để tránh lỗi dictionary change size
             jobs_snapshot = list(self.jobs.values())
             
             def sync_save():
-                # Perform expensive asdict conversion and file I/O in worker thread
+                # print(f"[Service] Đang lưu {len(jobs_snapshot)} jobs vào file...")
                 data = {job.job_id: asdict(job) for job in jobs_snapshot}
                 with open(JOBS_FILE, "w", encoding="utf-8") as f:
                     json.dump(data, f, ensure_ascii=False, indent=2)
+                # print(f"[Service] Lưu file hoàn tất.")
             
             await asyncio.to_thread(sync_save)
         except Exception as e:
-            print(f"[Service] Error saving jobs: {e}")
+            print(f"[Service] ❌ Lỗi khi lưu jobs: {e}")
 
     def _load_jobs(self) -> dict[str, Job]:
         if not JOBS_FILE.exists():

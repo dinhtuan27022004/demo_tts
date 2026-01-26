@@ -56,6 +56,10 @@ class VietTTSRunner(Runner):
                 "sample_text": {
                     "type": "string", 
                     "optional": True
+                },
+                "use_vinorm": {
+                    "type": "bool", 
+                    "default": False
                 }
             }
         }

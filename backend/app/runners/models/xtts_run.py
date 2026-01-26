@@ -77,6 +77,10 @@ class XTTSRunner(Runner):
                     "type": "string", 
                     "default": None,
                     "optional": True
+                },
+                "use_vinorm": {
+                    "type": "bool", 
+                    "default": False
                 }
             }
         }

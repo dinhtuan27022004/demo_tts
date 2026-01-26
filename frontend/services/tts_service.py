@@ -1,7 +1,7 @@
 import streamlit as st
 import time
 from api.client import create_job, get_job_status
-from state.session import add_log
+from state.session import add_log, clear_logs
 from ui.log import update_job_display
 
 class TTSService:
@@ -9,6 +9,9 @@ class TTSService:
     def run_tts_job(model: str, text: str, params: dict):
         if not text.strip():
             return st.warning("Vui lòng nhập văn bản!")
+
+        # Clear previous job logs and status
+        clear_logs()
 
         payload = {"model": model, "text": text}
         p_copy = params.copy()

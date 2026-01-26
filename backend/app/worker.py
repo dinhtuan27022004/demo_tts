@@ -15,8 +15,9 @@ class Worker:
             if not job: 
                 self.queue.task_done()
                 continue
-            print(f"[Worker] Bắt đầu xử lý Job: {job_id} | Model: {job.request.model}")
+            print(f"[Worker] 🚀 Lấy Job từ hàng đợi: {job_id} | Model: {job.request.model}")
             try:
+                print(f"[Worker] Đang cập nhật trạng thái RUNNING cho {job_id}")
                 await self.service.update_job(job_id, status=JobStatus.RUNNING, progress=0.1)
 
                 runner = self.runners.get(job.request.model)

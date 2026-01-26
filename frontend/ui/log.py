@@ -18,11 +18,16 @@ def _render_player(job_id):
     st.markdown("### 🔊 Kết quả Audio")
     url = get_audio_url(job_id)
     if url:
-        st.audio(url)
         try:
-            st.download_button("📥 Download Audio", requests.get(url).content, f"tts_{job_id}.wav", "audio/wav")
+            resp = requests.get(url)
+            if resp.status_code == 200:
+                audio_bytes = resp.content
+                st.audio(audio_bytes, format="audio/wav")
+                st.download_button("📥 Download Audio", audio_bytes, f"tts_{job_id}.wav", "audio/wav")
+            else:
+                st.error(f"Không thể tải file audio (Status: {resp.status_code})")
         except Exception as e:
-            st.error(f"Lỗi tải file: {e}")
+            st.error(f"Lỗi kết nối tới file audio: {e}")
 
 def update_job_display(job_id, status, progress, error=None):
     msg = f"[{job_id}] Trạng thái: {status} | Tiến độ: {progress*100:.1f}%"

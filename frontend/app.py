@@ -21,7 +21,9 @@ with col_left:
         clear_logs()
         st.rerun()
     if run_btn:
+        print("params", params)
         TTSService.run_tts_job(model, text, params)
+      
 
 with col_right:
     render_log_panel(st.session_state.current_job_id or st.session_state.get("last_job_id"))

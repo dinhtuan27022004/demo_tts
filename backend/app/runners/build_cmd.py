@@ -15,21 +15,21 @@ def build_vieneu_command(
         "--temperature", str(params.get("temperature", 1.0)),
         "--top_k", str(params.get("top_k", 50)),
         "--speed", str(params.get("speed", 1.0)),
-        "--preset_voice", str(params.get("preset_voice") or "Binh"),
         "--output", str(output_path)
     ]
-
+    
     if params.get("backbone_repo"):
         cmd.extend(["--backbone_repo", str(params["backbone_repo"])])
     if params.get("codec_repo"):
         cmd.extend(["--codec_repo", str(params["codec_repo"])])
     
-    sample_audio = params.get("sample_audio_path")
+    sample_audio_path = params.get("sample_audio_path")
     sample_text = params.get("sample_text")
-    if sample_audio and sample_text and os.path.exists(sample_audio):
-        cmd.extend(["--sample_audio", str(sample_audio)])
+    if sample_audio_path and sample_text and os.path.exists(sample_audio_path):
+        cmd.extend(["--sample_audio", str(sample_audio_path)])
         cmd.extend(["--sample_text", str(sample_text)])
-    
+    else:
+        cmd.extend(["--preset_voice", str(params.get("preset_voice") or "Binh")])
     return cmd
 
 
@@ -41,9 +41,9 @@ def build_viettts_command(
     params: dict
 ) -> list[str]:
     """Build command for Viet-TTS model."""
-    sample_audio = params.get("sample_audio_path")
+    sample_audio_path = params.get("sample_audio_path")
     preset_voice = params.get("preset_voice", "0")
-    voice = str(sample_audio) if sample_audio else str(preset_voice if preset_voice else "0")
+    voice = str(sample_audio_path) if sample_audio_path else str(preset_voice if preset_voice else "0")
     
     return [
         str(python_path),
@@ -58,6 +58,7 @@ def build_viettts_command(
 def build_piper_command(
     python_path: str,
     script_path: str,
+    piper_bin_path: str,
     input_text: str,
     output_path: str,
     params: dict
@@ -71,14 +72,20 @@ def build_piper_command(
     model = params.get("preset_voice", "vi_VN-vais1000-medium")
     if not model.endswith(".onnx") and "/" not in model and "\\" not in model:
         model = f"{model}.onnx"
+    
+    # If model is just a filename, it's expected to be in the 'model' subfolder 
+    # of the script's directory (Piper/model/)
+    if "/" not in model and "\\" not in model:
+        model = os.path.join("model", model)
 
     # Convert speed to length_scale (Piper: < 1.0 is faster, > 1.0 is slower)
     speed = float(params.get("speed", 1.0))
     length_scale = 1.0 / speed if speed > 0 else 1.0
 
     cmd = [
-        python_path,
-        script_path,
+        str(python_path),
+        str(script_path),
+        "--piper_cli", str(piper_bin_path),
         "--text", input_text,
         "--output_dir", output_dir,
         "--output_filename", output_filename,
@@ -105,7 +112,7 @@ def build_f5_command(
 ) -> list[str]:
     """Build command for F5-TTS model."""
     cmd = [
-        cli_path,
+        str(cli_path),
         "--model", "F5TTS_Base",
         "--ref_audio", str(params.get("ref_audio_path")),
         "--ref_text", params.get("ref_text", "cả hai bên hãy cố gắng hiểu cho nhau"),
@@ -132,8 +139,8 @@ def build_xtts_command(
 ) -> list[str]:
     """Build command for XTTSv2 model."""
     return [
-        python_path,
-        script_path,
+        str(python_path),
+        str(script_path),
         "--text", input_text,
         "--ref_audio", str(params.get("ref_audio_path")),
         "--output_file", str(output_path)

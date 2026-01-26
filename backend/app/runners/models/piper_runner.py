@@ -7,8 +7,9 @@ from app.runners.build_cmd import build_piper_command
 
 class PiperRunner(Runner):
     def __init__(self):
-        self.python_path = os.getenv("PIPER_PYTHON_PATH", "/home/tuan/miniconda3/envs/tts/bin/python")
-        self.script_path = os.getenv("PIPER_SCRIPT_PATH", "/mnt/c/Python/piper-tts/main.py")
+        self.python_path = os.getenv("PIPER_PYTHON_PATH", "/home/lamquy/miniconda3/bin/python")
+        self.script_path = os.getenv("PIPER_SCRIPT_PATH", "/home/lamquy/Project/TTS/Piper/main.py")
+        self.piper_bin_path = os.getenv("PIPER_BIN_PATH", "/home/lamquy/miniconda3/bin/piper")
 
     def run(self, job_id: str, req: TTSRequest) -> TTSResult:
         job_dir, wav_path, meta_path = self._prepare_job_dir(job_id)
@@ -23,6 +24,7 @@ class PiperRunner(Runner):
         cmd = build_piper_command(
             python_path = self.python_path,
             script_path = self.script_path,
+            piper_bin_path = self.piper_bin_path,
             input_text =  req.text,
             output_path = str(wav_path.absolute()),
             params = req.params
@@ -44,14 +46,7 @@ class PiperRunner(Runner):
 
     def get_config(self) -> dict:
         return {
-            "parameters": {
-                "speed": {
-                    "type": "float", 
-                    "default": 1.0, 
-                    "min": 0.5, 
-                    "max": 2.0,
-                    "label": "Tốc độ (length_scale)"
-                },
+            "parameters": { 
                 "preset_voice": {
                     "type": "select",
                     "options": [
@@ -61,6 +56,13 @@ class PiperRunner(Runner):
                     ],
                     "default": "vi_VN-vais1000-medium",
                     "label": "Giọng đọc"
+                },
+                "speed": {
+                    "type": "float", 
+                    "default": 1.0, 
+                    "min": 0.5, 
+                    "max": 2.0,
+                    "label": "Tốc độ (length_scale)"
                 },
                 "noise_scale": {
                     "type": "float",
@@ -91,9 +93,13 @@ class PiperRunner(Runner):
                     "label": "Âm lượng"
                 },
                 "no_normalize": {
-                    "type": "boolean",
+                    "type": "bool",
                     "default": False,
                     "label": "Không chuẩn hóa"
+                },
+                "use_vinorm": {
+                    "type": "bool", 
+                    "default": False
                 }
             }
         }

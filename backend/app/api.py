@@ -4,10 +4,9 @@ from app.models import TTSRequest
 from app.utils.file_util import save_sample_audio_file
 from fastapi import Form, File, UploadFile, BackgroundTasks, Request
 from fastapi.responses import FileResponse
-
-router = APIRouter()
-
+from vinorm import TTSnorm 
 def setup_routes(service):
+    router = APIRouter()
     @router.post("/jobs", response_model=JobCreateResponse)
     async def create_job(
         model: str = Form(...),
@@ -21,12 +20,16 @@ def setup_routes(service):
         sample_text: str = Form(""),
         backbone_repo: str = Form(None),
         codec_repo: str = Form(None),
-        speaker: str = Form(None),
         noise_scale: float = Form(None),
         noise_w: float = Form(None),
         sentence_silence: float = Form(None),
+        volume: float = Form(None),
+        use_vinorm: bool = Form(False)
     ):  
         
+        if use_vinorm:
+            text = TTSnorm(text)
+
         params = {}
         # Các trường mặc định
         params.update({
@@ -37,13 +40,18 @@ def setup_routes(service):
             "sample_text": sample_text,
             "backbone_repo": backbone_repo,
             "codec_repo": codec_repo,
-
+            "noise_scale": noise_scale,
+            "noise_w": noise_w,
+            "sentence_silence": sentence_silence,
+            "volume": volume,
+            "use_vinorm": use_vinorm,
         })
         
         # Xử lý file audio nếu có
         sample_audio_path = None
         if audio is not None:
             path = save_sample_audio_file(audio)
+            print(f"Saved sample audio to: {path}")
             sample_audio_path = str(path) if path else None
             params["sample_audio_path"] = sample_audio_path
 
